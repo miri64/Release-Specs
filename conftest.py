@@ -32,6 +32,14 @@ RUNNING_EXPERIMENTS = []
 DEFAULT_PAN_ID = str(random.randint(0, 0xFFFD))
 
 
+_session_start_time = None
+
+
+def pytest_sessionstart(session):
+    global _session_start_time
+    _session_start_time = time.time()
+
+
 def pytest_addoption(parser):
     # pylint: disable=C0301
     """
@@ -156,6 +164,11 @@ def pytest_keyboard_interrupt(excinfo):
 
 
 @pytest.fixture
+def session_start_time():
+    return _session_start_time
+
+
+@pytest.fixture
 def dev_id(request):
     if request.param == "otaa":
         return ttn.DEVICE_ID
@@ -269,7 +282,7 @@ def get_namefmt(request):
 
 
 @pytest.fixture
-def nodes(local, request, boards, iotlab_site, pytestconfig):
+def nodes(local, request, boards, iotlab_site, pytestconfig, session_start_time):
     """
     Provides the nodes for a test as a list of RIOTCtrl objects
     """
@@ -305,7 +318,9 @@ def nodes(local, request, boards, iotlab_site, pytestconfig):
         try:
             try:
                 exp.start(
-                    duration=IOTLAB_EXPERIMENT_DURATION, pytestconfig=pytestconfig
+                    duration=IOTLAB_EXPERIMENT_DURATION,
+                    pytestconfig=pytestconfig,
+                    session_start_time=session_start_time,
                 )
             except IoTLABDelayError as exc:
                 pytest.skip(f"Skipping test: {exc}")

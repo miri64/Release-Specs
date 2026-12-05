@@ -150,7 +150,7 @@ class IoTLABExperiment:
             self.exp_id = None
         return ret
 
-    def start(self, duration=60, pytestconfig=None):
+    def start(self, duration=60, pytestconfig=None, session_start_time=None):
         """Submit an experiment, wait for it to be ready and map assigned
         nodes"""
         logging.info("Submitting experiment")
@@ -164,7 +164,13 @@ class IoTLABExperiment:
 
         if delay > IoTLABDelayError.MAX_DELAY_SEC:
             msg = f"IoT-LAB experiment {self.exp_id} will start at {scheduled_date}"
-            if _in_github_run() and delay > IoTLABDelayError.MAX_DELAY_SKIP_SEC:
+            if session_start_time is not None:
+                ellapsed_time = time.time() - session_start_time
+            else:
+                ellapsed_time = 0
+            if _in_github_run() and delay > (
+                IoTLABDelayError.MAX_DELAY_SKIP_SEC - ellapsed_time
+            ):
                 self.stop()
                 raise IoTLABDelayError(scheduled_date, f"{msg}. Stopping experiment.")
             self._notify(
